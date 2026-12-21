@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laptop frame</title>
+<style>
+  :root{
+    --bg:#070f1b;
+    --frame:#0d1826;
+    --frame-edge:#22344b;
+    --base-top:#1d2d42;
+    --base-bottom:#0f1a29;
+    --accent:#25c9b6;
+  }
+  body{margin:0;background:var(--bg);min-height:100vh;display:grid;place-items:center;padding:40px;box-sizing:border-box}
+
+  /* ---------- the laptop ---------- */
+  .device{perspective:1800px;width:min(100%,780px)}
+  .laptop{
+    transform:rotateY(-7deg) rotateX(2deg);
+    transform-origin:50% 100%;
+    transition:transform .6s cubic-bezier(.2,.7,.2,1);
+  }
+  .device:hover .laptop{transform:rotateY(0) rotateX(0)}
+
+  .lid{
+    position:relative;
+    background:var(--frame);
+    border:2px solid var(--frame-edge);
+    border-bottom-width:3px;
+    border-radius:16px 16px 4px 4px;
+    padding:14px 14px 16px;
+  }
+  .lid::before{              /* camera */
+    content:"";position:absolute;top:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;
+    border-radius:50%;background:#1a2a3e;
+  }
+  .screen{
+    aspect-ratio:16/10;
+    border-radius:4px;overflow:hidden;background:#000;position:relative;
+  }
+  .screen img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:top left;   /* shows the top of the page, never stretches */
+    transition:opacity .35s ease;
+  }
+  .screen img.is-out{opacity:0}
+
+  .base{
+    position:relative;height:14px;width:114%;margin-left:-7%;
+    background:linear-gradient(var(--base-top),var(--base-bottom));
+    border-radius:0 0 18px 18px;
+    box-shadow:0 22px 34px -14px rgba(0,0,0,.75);
+  }
+  .base::after{              /* thumb notch */
+    content:"";position:absolute;top:0;left:50%;width:16%;height:5px;margin-left:-8%;
+    background:#09121d;border-radius:0 0 8px 8px;
+  }
+
+  /* phones: no tilt, simpler */
+  @media (max-width:640px){ .laptop{transform:none} .lid{padding:8px 8px 10px;border-radius:12px 12px 3px 3px} }
+  @media (prefers-reduced-motion:reduce){ .laptop,.screen img{transition:none} }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="laptop">
+    <div class="lid">
+      <div class="screen">
+        <img id="shot" src="vesper.png" alt="VESPER restaurant website">
+      </div>
+    </div>
+    <div class="base"></div>
+  </div>
+</div>
+
+<script>
+  /* swap the screenshot with a short fade, e.g. when a project is clicked */
+  function showProject(src, alt){
+    var img = document.getElementById('shot');
+    img.classList.add('is-out');
+    setTimeout(function(){ img.src = src; img.alt = alt; img.onload = function(){ img.classList.remove('is-out'); }; }, 350);
+  }
+  // example: showProject('/images/portcullis.png', 'PORTCULLIS dashboard');
+</script>
+</body>
+</html>

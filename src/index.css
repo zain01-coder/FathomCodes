@@ -1,0 +1,1328 @@
+/*
+  DESIGN BRIEF: fathomcodes
+  Visual idea: a sounding chart. The page reads like a depth survey: a ruled
+    depth line down the left edge, hairline rules, quiet numbers, and one real
+    working product coming up on the right. Calm, precise, practical.
+  Type pair: Schibsted Grotesk (400/500/600) for the headline and all UI text.
+    Set at 600 with tight tracking, it reads like a confident newspaper front
+    page rather than the AI-template serif headline. It stays readable at 13px
+    inside the product screen. The hero subheadline uses Schibsted Grotesk 500 to match the
+    "Built with" strip. Newsreader (400/500) is kept for the wordmark and the
+    product-screen figures only, roman, never italic.
+    Hierarchy comes from size and weight only. No italics.
+  Palette roles: bg-base page / bg-card panels / bg-surface + bg-raised raised;
+    line hairline; text-high / text-body / text-muted; one accent family
+    (accent-dark fill, accent-mid border, accent-light links and labels).
+    Status colors live only inside product previews (hero orders screen,
+    Work section previews).
+  Spacing scale: 4 / 8 / 12 / 16 / 24 / 40 / 64 / 96 (Tailwind 1,2,3,4,6,10,16,24).
+  Buttons: one shape. Solid accent-dark fill, 1px accent-mid border, 2px radius.
+    The hover fill wipes in from the left.
+  Radius and border: 2px for controls, tickets and tags, 4px for the Work
+    previews, 6px for the hero product window.
+    A 1px `line` hairline everywhere.
+  Motion: one curve, cubic-bezier(0.22, 1, 0.36, 1), and three durations
+    (160 / 280 / 650ms). The pinned Work section adds two of its own:
+    220ms for the outgoing preview, 400ms for list and progress steps. Everything sits behind prefers-reduced-motion.
+*/
+
+@import "tailwindcss";
+
+@theme {
+  --color-bg-deep: #060c12;
+  --color-bg-base: #080f15;
+  --color-bg-section: #0c1824;
+  --color-bg-card: #0e1420;
+  --color-bg-surface: #15212d;
+  --color-bg-raised: #182430;
+
+  --color-accent-dark: #0a5a6e;
+  --color-accent-mid: #286478;
+  --color-accent: #3c788c;
+  --color-accent-light: #5a9db0;
+
+  --color-text-high: #f2f6f9;
+  --color-text-body: #9aa7b0;
+  --color-text-muted: #8a96a0;
+
+  --color-line: rgba(120, 170, 200, 0.16);
+
+  /* Product-screen only */
+  --color-status-new: #3c788c;
+  --color-status-preparing: #f0b34a;
+  --color-status-ready: #3dd6a0;
+  --color-status-blocked: #f2695f;
+  --color-status-blocked-text: #f58a80;
+
+  /* Form error text: the same red as the blocked-row text, not a new color */
+  --color-danger-text: var(--color-status-blocked-text);
+
+  --font-display: "Newsreader", Georgia, serif;
+  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-control: 2px;
+  --radius-window: 6px;
+  --radius-panel: 4px;
+
+  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  --ease-fathom: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms;
+  --t-mid: 280ms;
+  --t-slow: 650ms;
+  /* Work section only: outgoing preview, and list/progress steps */
+  --t-leave: 220ms;
+  --t-step: 400ms;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg-base);
+    color: var(--color-text-body);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  /* Nav links like /#about glide to their section instead of jumping.
+     Sections keep their scroll-mt-16 offset for the sticky navbar. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-light);
+    outline-offset: 3px;
+    border-radius: var(--radius-control);
+  }
+}
+
+@layer components {
+  /* Primary button: a lighter fill wipes in from the left */
+  .btn-primary {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--color-accent-dark);
+    border: 1px solid var(--color-accent-mid);
+    border-radius: var(--radius-control);
+    color: var(--color-text-high);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--color-accent-mid);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .btn-primary:hover::before {
+    transform: scaleX(1);
+  }
+
+  /* Text link: static hairline underline, accent line draws over it on hover */
+  .link-draw {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 4px;
+    color: var(--color-text-high);
+    font-weight: 500;
+  }
+  .link-draw::before,
+  .link-draw::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+  }
+  .link-draw::before {
+    background-color: var(--color-line);
+  }
+  .link-draw::after {
+    background-color: var(--color-accent-light);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .link-draw:hover::after {
+    transform: scaleX(1);
+  }
+  .link-draw .arrow {
+    display: inline-block;
+  }
+
+  .nav-link {
+    color: var(--color-text-body);
+  }
+  .nav-link:hover {
+    color: var(--color-accent-light);
+  }
+
+  /* ---------- 3D navbar: same light model as the FC mark ----------
+     Light comes from the top-left: top edges catch a highlight,
+     bottom edges fall into a slate bevel, and the bar casts a shadow. */
+  .nav-3d {
+    background:
+      linear-gradient(180deg, rgba(21, 33, 45, 0.92) 0%, rgba(8, 15, 21, 0.92) 100%);
+    backdrop-filter: blur(10px) saturate(1.2);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),      /* top highlight */
+      inset 0 -1px 0 rgba(0, 0, 0, 0.5),            /* bottom bevel */
+      0 1px 0 rgba(90, 157, 176, 0.18),             /* cyan edge, like the mark */
+      0 10px 24px -8px rgba(0, 0, 0, 0.7),          /* cast shadow */
+      0 2px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Logo: stacked drop shadows read as a short extrusion */
+  .logo-3d {
+    display: inline-block;
+    position: relative;
+    perspective: 400px;
+  }
+  /* Stacked logo waits invisible, then takes over from the mark on hover */
+  .logo-3d .logo-stacked {
+    opacity: 0;
+    transform: none; /* static: no pointer tilt */
+    pointer-events: none;
+  }
+  .logo-3d:hover .logo-stacked,
+  .logo-3d:focus-visible .logo-stacked {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .logo-3d:hover .logo-mark,
+  .logo-3d:focus-visible .logo-mark {
+    opacity: 0;
+  }
+  .logo-3d img {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    filter:
+      drop-shadow(1px 1px 0 rgba(58, 74, 102, 0.9))
+      drop-shadow(1px 1px 0 rgba(40, 52, 74, 0.9))
+      drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+  }
+
+  /* Nav links: lift slightly off the bar on hover */
+  .nav-link {
+    display: inline-block;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  .nav-link:hover {
+    text-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.6),
+      0 0 12px rgba(90, 157, 176, 0.35);
+  }
+
+  /* Button: a solid key with a visible side, pressed in on click */
+  .btn-3d {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 3px 0 #06323e,
+      0 6px 12px -2px rgba(0, 0, 0, 0.6);
+  }
+  .btn-3d:active {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 #06323e,
+      0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ---------- 3D orders screen ----------
+     The window sits angled into the page (pivoting on its left edge, since
+     it runs off the right of the viewport) and leans toward the pointer.
+     Same light model as the navbar: lit from the top-left. */
+  .screen-stage {
+    perspective: 1800px;
+    perspective-origin: 0% 40%;
+  }
+  .screen-3d {
+    --rx: 4deg;
+    --ry: -9deg;
+    position: relative;
+    transform: rotateX(var(--rx)) rotateY(var(--ry));
+    transform-origin: 0% 50%;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      /* window thickness: a stepped slate edge on the bottom and right */
+      1px 1px 0 #1a2634,
+      2px 2px 0 #141e2a,
+      3px 3px 0 #101924,
+      4px 4px 0 #0c141d,
+      /* cyan rim and the shadow it casts on the page */
+      0 0 0 1px rgba(90, 157, 176, 0.14),
+      24px 40px 60px -12px rgba(0, 0, 0, 0.75),
+      8px 14px 24px -6px rgba(0, 0, 0, 0.6);
+  }
+  /* Light sheen that follows the pointer across the glass */
+  .screen-3d::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(
+      600px circle at var(--mx, 20%) var(--my, 0%),
+      rgba(160, 210, 230, 0.07),
+      transparent 60%
+    );
+  }
+
+  /* Browser chrome: domed dots and a recessed address bar */
+  .chrome-dot {
+    background: radial-gradient(circle at 35% 30%, #2c3a48, #121b25 70%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .well {
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.6),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  /* Sidebar: the active item is pressed into the rail */
+  .side-active {
+    box-shadow:
+      inset 0 1px 3px rgba(0, 0, 0, 0.55),
+      0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  /* Status pips: small raised studs */
+  .pip {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Tickets: raised cards with a visible bottom edge */
+  .ticket-3d {
+    background: linear-gradient(180deg, #192634 0%, #131e29 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 2px 0 #0a1219,
+      0 6px 12px -4px rgba(0, 0, 0, 0.6);
+  }
+  .ticket-3d:hover {
+    border-color: rgba(90, 157, 176, 0.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 4px 0 #0a1219,
+      0 14px 22px -6px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Headline line mask: room for descenders so they are not clipped */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
+  }
+  .line-mask > span {
+    display: block;
+  }
+}
+
+/* ---------- Motion: only when the visitor has not asked for less ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .btn-primary {
+    transition: transform var(--t-fast) var(--ease);
+  }
+  .btn-primary::before {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .btn-primary:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .link-draw::after {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .link-draw .arrow {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .link-draw:hover .arrow {
+    transform: translateX(4px);
+  }
+
+  .nav-link {
+    transition:
+      color var(--t-fast) var(--ease),
+      transform var(--t-fast) var(--ease),
+      text-shadow var(--t-mid) var(--ease);
+  }
+  .nav-link:hover {
+    transform: translateY(-1px);
+  }
+
+  .logo-3d img {
+    transition:
+      transform var(--t-mid) var(--ease),
+      opacity var(--t-mid) var(--ease);
+  }
+
+  .btn-3d {
+    transition:
+      transform var(--t-fast) var(--ease),
+      box-shadow var(--t-fast) var(--ease);
+  }
+  .btn-3d:hover {
+    transform: translateY(-1px);
+  }
+  .btn-3d:active {
+    transform: translateY(3px);
+  }
+
+  .screen-3d {
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .ticket-3d {
+    transition:
+      transform var(--t-mid) var(--ease),
+      box-shadow var(--t-mid) var(--ease),
+      border-color var(--t-mid) var(--ease);
+  }
+  .ticket-3d:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Page-load entrance. Only runs when JS has added .js, so content is
+     never hidden if scripts fail. fill-mode "both" holds the start frame
+     during each delay. */
+  .js [data-enter="fade"] {
+    animation: enter-fade var(--t-mid) var(--ease) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .js [data-enter="line"] {
+    animation: enter-line var(--t-slow) var(--ease) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .js [data-enter="up"] {
+    animation: enter-up var(--t-slow) var(--ease) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .js [data-enter="screen"] {
+    animation: enter-screen var(--t-slow) var(--ease) both;
+    animation-delay: var(--d, 0ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No movement: the hover wipe becomes an instant fill change */
+  .btn-primary:hover {
+    background-color: var(--color-accent-mid);
+  }
+  .btn-primary::before {
+    display: none;
+  }
+  /* Keep the depth (shadows, bevels) but lay the screen flat */
+  .screen-3d {
+    transform: none;
+  }
+}
+
+@keyframes enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes enter-line {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes enter-screen {
+  from { opacity: 0; transform: translateX(64px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- Work section ----------
+   Project list beside (above, under 1024px) a laptop showing the active
+   project's screenshot. Selection is by click or keyboard only. */
+
+@layer components {
+  /* Laptop: lid and base use the card/surface/raised tokens. Static, no tilt.
+     The screen is 16:10; the whole screenshot is shown, never cropped or
+     stretched. The laptop size never changes. */
+  .laptop-device {
+    padding-inline: 6%;
+  }
+  .laptop-lid {
+    position: relative;
+    padding: 12px 12px 16px;
+    background-color: var(--color-bg-card);
+    border: 2px solid var(--color-bg-raised);
+    border-bottom-width: 3px;
+    border-radius: 12px 12px 4px 4px;
+    box-shadow: var(--shadow-panel);
+  }
+  .laptop-lid::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background-color: var(--color-bg-surface);
+  }
+  .laptop-screen {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background-color: var(--color-bg-deep);
+  }
+  .laptop-shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .laptop-shot[data-hidden="true"] {
+    opacity: 0;
+  }
+  .laptop-base {
+    position: relative;
+    height: 14px;
+    width: 112%;
+    margin-left: -6%;
+    background-color: var(--color-bg-surface);
+    border-top: 1px solid var(--color-bg-raised);
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 22px 34px -14px rgba(0, 0, 0, 0.75);
+  }
+  .laptop-base::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 16%;
+    height: 5px;
+    margin-left: -8%;
+    background-color: var(--color-bg-deep);
+    border-radius: 0 0 8px 8px;
+  }
+  @media (max-width: 640px) {
+    .laptop-device {
+      padding-inline: 4%;
+    }
+    .laptop-lid {
+      padding: 8px 8px 10px;
+      border-radius: 8px 8px 3px 3px;
+    }
+    .laptop-base {
+      width: 108%;
+      margin-left: -4%;
+    }
+  }
+
+  /* List items */
+  .work-item-num,
+  .work-item-name {
+    color: var(--color-text-muted);
+  }
+  .work-item[aria-current] .work-item-name {
+    color: var(--color-text-high);
+  }
+  .work-item[aria-current] .work-item-num,
+  .work-item:not([aria-current]):hover .work-item-num {
+    color: var(--color-accent-light);
+  }
+  .work-item:not([aria-current]):hover .work-item-name {
+    color: var(--color-text-body);
+  }
+
+  /* Open / close: grid rows 0fr -> 1fr, never height */
+  .work-detail {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+  .work-detail[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+  .work-detail-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+  .work-detail[data-open="true"] .work-detail-inner {
+    opacity: 1;
+  }
+
+  /* Progress segments fill left to right */
+  .work-seg {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .work-seg[data-state="done"] {
+    background-color: var(--color-accent-mid);
+    transform: scaleX(1);
+  }
+  .work-seg[data-state="active"] {
+    background-color: var(--color-accent-light);
+    transform: scaleX(1);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    color: var(--color-text-high);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  /* PORTCULLIS log rows: flagged amber, blocked red tint */
+  .gw-row[data-verdict="flagged"] {
+    background-color: color-mix(in srgb, var(--color-status-preparing) 8%, transparent);
+    color: var(--color-status-preparing);
+  }
+  .gw-row[data-verdict="blocked"] {
+    background-color: color-mix(in srgb, var(--color-status-blocked) 8%, transparent);
+    color: var(--color-status-blocked-text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .laptop-shot {
+    transition: opacity 350ms var(--ease);
+  }
+
+  .work-item-num,
+  .work-item-name {
+    transition: color var(--t-fast) var(--ease);
+  }
+  .work-detail {
+    transition: grid-template-rows var(--t-step) var(--ease);
+  }
+  .work-detail-inner {
+    transition: opacity var(--t-step) var(--ease);
+  }
+  .work-seg {
+    transition: transform var(--t-step) var(--ease);
+  }
+}
+
+/* ---------- Services section ----------
+   Four panels in a 2 by 2 grid. Same panel language as the Work previews:
+   bg-card, 1px line border, 4px radius, faint top highlight. Hover or
+   keyboard focus inside steps the border and surface up one level. The
+   illustration is optional; without one the text uses the full card width. */
+@layer components {
+  .svc-card {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+  }
+  .svc-card:hover,
+  .svc-card:focus-within {
+    background-color: var(--color-bg-surface);
+    border-color: var(--color-accent-mid);
+  }
+  .svc-art {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+  }
+  .svc-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .svc-card {
+    transition:
+      background-color var(--t-mid) var(--ease),
+      border-color var(--t-mid) var(--ease);
+  }
+  .svc-art img {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .svc-card:hover .svc-art img {
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- Process section ----------
+   One stepped line. lg and up: each step's top border is a horizontal
+   segment, and a 64px vertical segment on its left edge climbs to the
+   previous step's top border. Below lg: one vertical line down the left. */
+@layer components {
+  .step-line-h,
+  .step-line-v,
+  .step-line-m,
+  .step-mark {
+    position: absolute;
+    pointer-events: none;
+  }
+  .step-line-h,
+  .step-line-v,
+  .step-line-m {
+    background-color: var(--color-accent-mid);
+  }
+  .step-line-h,
+  .step-line-v {
+    display: none;
+  }
+  /* Mobile: runs from this step's marker down to the next one */
+  .step-line-m {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    transform-origin: top;
+  }
+  /* 9px square centered on the 1px line's corner */
+  .step-mark {
+    left: -4px;
+    top: -4px;
+    width: 9px;
+    height: 9px;
+    background-color: var(--color-accent-light);
+  }
+  .step-number {
+    color: var(--color-accent-light);
+  }
+  .process-step:hover .step-number {
+    color: var(--color-text-high);
+  }
+
+  @media (min-width: 1024px) {
+    .process-step {
+      margin-top: calc(var(--i) * 64px);
+    }
+    .step-line-m {
+      display: none;
+    }
+    .step-line-h {
+      display: block;
+      left: 0;
+      /* 1px past the edge so it overlaps the next vertical: no seam at the corner */
+      right: -1px;
+      top: 0;
+      height: 1px;
+      transform-origin: left;
+    }
+    .process-step:last-child .step-line-h {
+      right: 0;
+    }
+    .step-line-v {
+      display: block;
+      left: 0;
+      top: -64px;
+      width: 1px;
+      height: 65px;
+      transform-origin: top;
+    }
+    .process-step:hover .step-line-h {
+      background-color: var(--color-accent-light);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hover: colors and the marker scale */
+  .step-number {
+    transition: color var(--t-mid) var(--ease);
+  }
+  .step-mark {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .process-step:hover .step-mark {
+    transform: scale(1.3);
+  }
+  .step-line-h {
+    transition: background-color var(--t-mid) var(--ease);
+  }
+
+}
+
+/* ---------- About section ----------
+   Principles: a ruled list. Each item has a hairline above it and the list
+   closes with one more (.principles::after). Team: no cards, only the
+   photo area has a surface. */
+@layer components {
+  .principle-rule,
+  .principles::after {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--color-line);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .principle-rule {
+    top: 0;
+  }
+  .principles::after {
+    content: "";
+    bottom: 0;
+  }
+  .principle-number {
+    color: var(--color-accent-light);
+  }
+  .principle:hover .principle-number {
+    color: var(--color-text-high);
+  }
+
+  .member-photo:hover {
+    border-color: var(--color-accent-mid);
+  }
+
+  /* Plain text links: the underline color moves to text-high on hover */
+  .member-link {
+    color: var(--color-accent-light);
+    font-weight: 500;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--color-accent-mid);
+  }
+  .member-link:hover {
+    text-decoration-color: var(--color-text-high);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .principle-number {
+    transition: color var(--t-mid) var(--ease);
+  }
+  .principle-text {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .principle:hover .principle-text {
+    transform: translateX(6px);
+  }
+  .member-photo {
+    transition: border-color var(--t-mid) var(--ease);
+  }
+  .member-img {
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .member-photo:hover .member-img {
+    transform: scale(1.03);
+  }
+  .member-link {
+    transition: text-decoration-color var(--t-fast) var(--ease);
+  }
+
+}
+
+/* ---------- Contact section ----------
+   Direct-contact rows: a hairline above each, one more closing the list
+   (.contact-rows::after). Form fields: bg-base wells with a 1.5px accent
+   bottom border that turns accent-light and 2px on focus. */
+@layer components {
+  .contact-rule,
+  .contact-rows::after {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--color-line);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .contact-rule {
+    top: 0;
+  }
+  .contact-rows::after {
+    content: "";
+    bottom: 0;
+  }
+  a.contact-row:hover .contact-value {
+    color: var(--color-accent-light);
+  }
+
+  .contact-panel {
+    box-shadow:
+      var(--shadow-panel),
+      0 24px 48px -24px rgba(0, 0, 0, 0.6);
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-high);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background-color: var(--color-bg-base);
+    border: 0;
+    border-bottom: 1.5px solid var(--color-accent);
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+    color: var(--color-text-high);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .field::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+  /* 1.5px border + 0.5px shadow below it = 2px, with no layout shift */
+  .field:focus {
+    border-bottom-color: var(--color-accent-light);
+    box-shadow: 0 0.5px 0 var(--color-accent-light);
+  }
+  .field[aria-invalid="true"] {
+    border-bottom-color: var(--color-danger-text);
+  }
+  .field-error {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--color-danger-text);
+  }
+  .field-error:empty {
+    margin-top: 0;
+  }
+
+  /* Select: native arrow removed, chevron drawn with two borders */
+  .select-wrap {
+    position: relative;
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -6px;
+    border-right: 1.5px solid var(--color-accent-light);
+    border-bottom: 1.5px solid var(--color-accent-light);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 44px;
+    cursor: pointer;
+  }
+  .select-wrap select[data-empty] {
+    color: var(--color-text-muted);
+  }
+  .select-wrap option {
+    background-color: var(--color-bg-section);
+    color: var(--color-text-high);
+  }
+
+  /* Project type: radios styled as small bordered buttons */
+  .ptype {
+    cursor: pointer;
+  }
+  .ptype-box {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    color: var(--color-text-body);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .ptype:hover .ptype-box {
+    border-color: var(--color-accent-light);
+  }
+  .ptype input:checked + .ptype-box {
+    background-color: var(--color-accent-dark);
+    border-color: var(--color-accent-mid);
+    color: var(--color-text-high);
+  }
+  .ptype:hover input:checked + .ptype-box {
+    border-color: var(--color-accent-light);
+  }
+  .ptype input:focus-visible + .ptype-box {
+    outline: 2px solid var(--color-accent-light);
+    outline-offset: 3px;
+  }
+
+  .contact-form .btn-primary:disabled {
+    cursor: progress;
+  }
+  .contact-form .btn-primary:disabled::before {
+    transform: scaleX(0);
+  }
+
+  .honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .field {
+    transition: border-color var(--t-fast) var(--ease);
+  }
+  .ptype-box {
+    transition:
+      background-color var(--t-fast) var(--ease),
+      border-color var(--t-fast) var(--ease),
+      color var(--t-fast) var(--ease);
+  }
+  .contact-value {
+    transition: color var(--t-fast) var(--ease);
+  }
+
+}
+
+/* ---------- Footer ----------
+   Links: text-high, turning accent-light while an underline draws left to
+   right. Below lg each link is a 44px tap row; from lg the rows sit 14px
+   apart (gap on the list). The ruler end-bar sits on the ruler's 1px line
+   (left: 24px, see DepthRuler in App.jsx) at the very bottom of the page. */
+@layer components {
+  .footer-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text-high);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .footer-link > span {
+    position: relative;
+  }
+  .footer-link > span::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background-color: var(--color-accent-light);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  a.footer-link:hover {
+    color: var(--color-accent-light);
+  }
+  a.footer-link:hover > span::after {
+    transform: scaleX(1);
+  }
+  @media (min-width: 1024px) {
+    .footer-link {
+      min-height: 0;
+      white-space: nowrap;
+    }
+  }
+
+  .ruler-end {
+    display: none;
+    position: absolute;
+    left: 24px;
+    bottom: 0;
+    width: 28px;
+    height: 2px;
+    background-color: var(--color-accent-light);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .ruler-end {
+      display: block;
+    }
+  }
+
+  /* ---------- Footer 3D: the same light model as the navbar ----------
+     Light comes from the top-left. The footer is a raised slab: its top
+     edge catches a highlight and it casts a shadow up onto Contact. Text is
+     pressed into it, the rule above the copyright is an engraved groove and
+     the ruler end-bar is a raised stud. No glow. */
+  .footer-3d {
+    /* Top face catches the light and falls off into bg-deep, like .nav-3d */
+    background: linear-gradient(
+      180deg,
+      var(--color-bg-section) 0%,
+      var(--color-bg-deep) 360px
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),    /* lit top edge */
+      inset 0 2px 0 rgba(0, 0, 0, 0.35),          /* bevel under the lip */
+      0 -1px 0 rgba(90, 157, 176, 0.18),          /* cyan rim, as on the navbar */
+      0 -14px 28px -10px rgba(0, 0, 0, 0.8);      /* cast shadow onto Contact */
+  }
+  .footer-3d p,
+  .footer-3d h2,
+  .footer-link {
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+
+  /* Logo leans toward the pointer (lib/tilt.js) and sits off the slab */
+  .footer-logo {
+    perspective: 900px;
+  }
+  .footer-logo img {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    filter:
+      drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5))
+      drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6));
+  }
+
+  /* Groove: shadowed upper lip, lit lower lip */
+  .footer-groove {
+    border-top: 1px solid rgba(0, 0, 0, 0.7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .ruler-end {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      1px 0 0 #06323e;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footer-link {
+    transition:
+      color var(--t-fast) var(--ease),
+      transform var(--t-fast) var(--ease),
+      text-shadow var(--t-fast) var(--ease);
+  }
+  .footer-link > span::after {
+    transition: transform var(--t-fast) var(--ease);
+  }
+  /* Links lift off the slab, and their shadow drops a step further */
+  a.footer-link:hover {
+    transform: translateY(-1px);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
+  }
+  .footer-logo img {
+    transition: transform var(--t-mid) var(--ease);
+  }
+
+}
+
+/* ---------- Case study pages (/work/<slug>) ----------
+   Same system as the home page: Work-list numbering for the side index and
+   section numbers, ruled lists, one button, tokens only. No scroll motion:
+   only hover, focus and click respond.
+   Device frames: the laptop reuses .laptop-* above. The phone uses the same
+   lid colors, 2px bg-raised border (3px at the bottom), panel highlight and
+   base shadow, with a 9:19.5 screen. .device-tilt turns either frame
+   slightly (as in assets/laptop-frame.html) and straightens it on hover /
+   focus; flat on phones and with reduced motion. */
+@layer components {
+  .device-shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .phone-screen .device-shot {
+    object-position: top center;
+  }
+  .device-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  .phone-body {
+    position: relative;
+    padding: 16px 8px 12px;
+    background-color: var(--color-bg-card);
+    border: 2px solid var(--color-bg-raised);
+    border-bottom-width: 3px;
+    border-radius: 24px;
+    box-shadow:
+      var(--shadow-panel),
+      0 22px 34px -14px rgba(0, 0, 0, 0.75);
+  }
+  /* Speaker slot, in the laptop camera's place */
+  .phone-body::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 24px;
+    height: 4px;
+    margin-left: -12px;
+    border-radius: 2px;
+    background-color: var(--color-bg-surface);
+  }
+  .phone-screen {
+    position: relative;
+    aspect-ratio: 9 / 19.5;
+    overflow: hidden;
+    border-radius: 14px;
+    background-color: var(--color-bg-deep);
+  }
+
+  .device-tilt {
+    perspective: 1800px;
+  }
+  .device-tilt .device-body {
+    transform-origin: 50% 100%;
+  }
+
+  /* Side index: the Work list's colors */
+  .cs-index-num,
+  .cs-index-name {
+    color: var(--color-text-muted);
+  }
+  .cs-index-item[aria-current] .cs-index-name {
+    color: var(--color-text-high);
+  }
+  .cs-index-item[aria-current] .cs-index-num,
+  .cs-index-item:hover .cs-index-num {
+    color: var(--color-accent-light);
+  }
+  .cs-index-item:not([aria-current]):hover .cs-index-name {
+    color: var(--color-text-body);
+  }
+
+  .cs-next {
+    background-color: var(--color-bg-base);
+  }
+  .cs-next:hover {
+    background-color: var(--color-bg-section);
+  }
+  .cs-next-arrow {
+    color: var(--color-text-muted);
+  }
+  .cs-next:hover .cs-next-arrow {
+    color: var(--color-accent-light);
+  }
+
+  /* Image viewer: a transparent full-screen dialog over a dimmed page */
+  .viewer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 80px 24px 40px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .viewer[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .viewer::backdrop {
+    background-color: color-mix(in srgb, var(--color-bg-deep) 92%, transparent);
+  }
+  .viewer-laptop {
+    width: min(1100px, 100%, calc((100dvh - 200px) * 1.5));
+  }
+  .viewer-phone {
+    width: min(360px, 100%, calc((100dvh - 200px) * 0.44));
+  }
+  .viewer-close {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background-color: var(--color-bg-card);
+    color: var(--color-text-high);
+  }
+  .viewer-close:hover {
+    border-color: var(--color-accent-light);
+  }
+}
+
+/* Unlayered so it beats the text color utilities on the same element */
+[data-placeholder] {
+  color: var(--color-text-muted);
+}
+html:has(.viewer[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+  .device-tilt .device-body {
+    transform: rotateY(-7deg) rotateX(2deg);
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .device-tilt:hover .device-body,
+  .device-trigger:hover .device-body,
+  .device-trigger:focus-visible .device-body {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device-trigger .device-shot {
+    transform-origin: top center;
+    transition: transform var(--t-mid) var(--ease);
+  }
+  .device-trigger:hover .device-shot,
+  .device-trigger:focus-visible .device-shot {
+    transform: scale(1.03);
+  }
+  .link-back:hover .arrow {
+    transform: translateX(-4px);
+  }
+  .cs-index-num,
+  .cs-index-name {
+    transition: color var(--t-fast) var(--ease);
+  }
+  .cs-next,
+  .cs-next-arrow {
+    transition:
+      background-color var(--t-mid) var(--ease),
+      color var(--t-mid) var(--ease),
+      transform var(--t-mid) var(--ease);
+  }
+  .cs-next:hover .cs-next-arrow {
+    transform: translateX(8px);
+  }
+  .viewer-close {
+    transition: border-color var(--t-fast) var(--ease);
+  }
+  .viewer[open] .viewer-figure {
+    animation: enter-up var(--t-mid) var(--ease) both;
+  }
+  .viewer[open]::backdrop {
+    animation: enter-fade var(--t-mid) var(--ease) both;
+  }
+}

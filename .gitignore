@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment files (keep an .env.example if you add one)
+.env
+.env.*
+!.env.example
+
+# Windows / OneDrive
+Thumbs.db
+desktop.ini
+~$*
+
+# Local tool settings and temp output
+.claude/settings.local.json
+coverage
+*.tsbuildinfo

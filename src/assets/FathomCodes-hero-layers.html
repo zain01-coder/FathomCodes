@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FathomCodes Hero 3D Model</title>
+<meta name="claude:search" content="A 3D hero scene for a software agency website. Six translucent code windows are stacked in depth like layers under water, with real syntax-colored code typing on the front window. Dark navy and teal, reacts to the mouse. Also called a Three.js hero, code stack, or depth-layer landing page visual.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#07111f;--teal:#25c9b6;--ink:#cfe0ee;--mute:#5b7791}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);overflow:hidden}
+body{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+.tag{position:fixed;left:24px;bottom:20px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);pointer-events:none}
+.tag b{color:var(--teal);font-weight:500}
+</style>
+<div id="stage"></div>
+<div class="tag"><b>FathomCodes</b> / hero model preview</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  var BG = 0x07111f, TEAL = '#25c9b6';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stage = document.getElementById('stage');
+
+  /* ---------- code content: one file per agency service ---------- */
+  var FILES = [
+    { name:'server.ts', lines:[
+      "import { Hono } from 'hono'",
+      "import { db } from './db'",
+      "",
+      "// every client starts with a clear spec",
+      "const app = new Hono()",
+      "",
+      "app.get('/projects/:id', async (c) => {",
+      "  const id = c.req.param('id')",
+      "  const project = await db.project.find(id)",
+      "  if (!project) {",
+      "    return c.json({ error: 'not found' }, 404)",
+      "  }",
+      "  return c.json(project)",
+      "})",
+      "",
+      "export default app" ]},
+    { name:'models.py', lines:[
+      "from django.db import models",
+      "",
+      "class Order(models.Model):",
+      "    customer = models.ForeignKey('Customer',",
+      "        on_delete=models.CASCADE)",
+      "    total = models.DecimalField(",
+      "        max_digits=10, decimal_places=2)",
+      "    status = models.CharField(max_length=20,",
+      "        default='pending')",
+      "    created = models.DateTimeField(auto_now_add=True)",
+      "",
+      "    def mark_paid(self):",
+      "        self.status = 'paid'",
+      "        self.save()" ]},
+    { name:'Dashboard.tsx', lines:[
+      "export function Dashboard({ orders }: Props) {",
+      "  const [filter, setFilter] = useState('all')",
+      "",
+      "  const rows = orders.filter((o) =>",
+      "    filter === 'all' || o.status === filter",
+      "  )",
+      "",
+      "  return (",
+      "    <Table>",
+      "      {rows.map((o) => (",
+      "        <Row key={o.id} order={o} />",
+      "      ))}",
+      "    </Table>",
+      "  )",
+      "}" ]},
+    { name:'agent.py', lines:[
+      "tools = [search_docs, create_ticket, send_email]",
+      "",
+      "async def run(task: str):",
+      "    messages = [{'role': 'user', 'content': task}]",
+      "    while True:",
+      "        reply = await llm.chat(messages, tools=tools)",
+      "        if not reply.tool_calls:",
+      "            return reply.text",
+      "        for call in reply.tool_calls:",
+      "            result = await call.run()",
+      "            messages.append(result)" ]},
+    { name:'schema.sql', lines:[
+      "CREATE TABLE invoices (",
+      "  id         BIGSERIAL PRIMARY KEY,",
+      "  client_id  BIGINT NOT NULL REFERENCES clients(id),",
+      "  amount     NUMERIC(10, 2) NOT NULL,",
+      "  paid_at    TIMESTAMPTZ",
+      ");",
+      "",
+      "CREATE INDEX idx_invoices_client",
+      "  ON invoices (client_id, paid_at);" ]},
+    { name:'deploy.yml', lines:[
+      "name: ship",
+      "on:",
+      "  push:",
+      "    branches: [main]",
+      "jobs:",
+      "  release:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "      - run: npm ci && npm test",
+      "      - run: npm run deploy" ]}
+  ];
+
+  var KEYWORDS = /^(import|from|export|default|const|let|var|async|await|return|if|else|class|def|function|new|while|for|in|not|and|or|true|false|None|null|CREATE|TABLE|INDEX|PRIMARY|KEY|NOT|NULL|REFERENCES|ON|jobs|steps|name|runs-on|uses|run|branches|self)$/;
+  var C = { text:'#cfe0ee', kw:'#25c9b6', str:'#e3c28a', num:'#e3c28a', com:'#5b7791', fn:'#8fb8e8', gut:'#2f4a63' };
+
+  function tokenize(line){
+    var re = /(\/\/.*|#.*)|('[^']*'|"[^"]*"|`[^`]*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_-]*)|(\s+|.)/g, m, out = [];
+    while ((m = re.exec(line))){
+      if (m[1]) out.push([m[1], C.com]);
+      else if (m[2]) out.push([m[2], C.str]);
+      else if (m[3]) out.push([m[3], C.num]);
+      else if (m[4]){
+        var next = line.charAt(re.lastIndex);
+        out.push([m[4], KEYWORDS.test(m[4]) ? C.kw : (next === '(' ? C.fn : C.text)]);
+      } else out.push([m[5], C.text]);
+    }
+    return out;
+  }
+
+  /* ---------- draw a code window onto a canvas ---------- */
+  var W = 1024, H = 640, BAR = 56, LH = 31, FS = 21;
+  function drawPane(ctx, file, reveal, cursorOn){
+    var mono = "'JetBrains Mono', ui-monospace, Menlo, monospace";
+    ctx.fillStyle = '#0a182b'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#0e2036'; ctx.fillRect(0,0,W,BAR);
+    ctx.fillStyle = '#1a3350'; ctx.fillRect(0,BAR-2,W,2);
+    ctx.fillStyle = '#2b4560';
+    for (var d=0; d<3; d++){ ctx.beginPath(); ctx.arc(30+d*24, BAR/2, 6, 0, 6.2832); ctx.fill(); }
+    ctx.font = '500 19px '+mono; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8fa9c0'; ctx.fillText(file.name, 120, BAR/2+1);
+    ctx.font = '400 '+FS+'px '+mono;
+    var cw = ctx.measureText('M').width, count = 0, lastX = 78, lastY = BAR+30;
+    for (var i=0; i<file.lines.length; i++){
+      var y = BAR + 30 + i*LH;
+      if (reveal >= 0 && count > reveal) break;
+      ctx.fillStyle = C.gut; ctx.textAlign = 'right';
+      ctx.fillText(String(i+1), 54, y); ctx.textAlign = 'left';
+      var toks = tokenize(file.lines[i]), x = 78;
+      for (var t=0; t<toks.length; t++){
+        var s = toks[t][0];
+        if (reveal >= 0 && count + s.length > reveal) s = s.slice(0, Math.max(0, reveal - count));
+        ctx.fillStyle = toks[t][1]; ctx.fillText(s, x, y);
+        x += s.length * cw; count += s.length;
+        if (s.length < toks[t][0].length){ lastX = x; lastY = y; count = reveal + 1; break; }
+      }
+      lastX = x; lastY = y; count += 1; /* newline */
+    }
+    if (cursorOn && reveal >= 0){
+      ctx.fillStyle = C.kw; ctx.fillRect(lastX+2, lastY-13, 11, 26);
+    }
+  }
+
+  /* ---------- renderer, scene, camera ---------- */
+  var renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(BG, 0);
+  stage.appendChild(renderer.domElement);
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(BG, 12, 25);
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+  camera.position.set(0, 0.4, 14.5);
+
+  var rig = new THREE.Group();      /* follows the pointer */
+  var stack = new THREE.Group();    /* the model itself */
+  rig.add(stack); scene.add(rig);
+
+  /* ---------- the stack of code windows ---------- */
+  var PW = 4.8, PH = PW * H / W, PD = 0.07, N = FILES.length;
+  var STEP = { x:0.42, y:0.26, z:-1.25 };
+  var panes = [], frontCanvas, frontCtx, frontTex;
+
+  function paneMaterial(tex, opacity){
+    return new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:opacity });
+  }
+  for (var i=0; i<N; i++){
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d');
+    drawPane(cx, FILES[i], -1, false);
+    var tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+    var depthFade = 1 - i * 0.14;
+    var side = new THREE.MeshBasicMaterial({ color:0x0e2036, transparent:true, opacity:depthFade });
+    var back = new THREE.MeshBasicMaterial({ color:0x081321, transparent:true, opacity:depthFade });
+    var mesh = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, PD), [side, side, side, side, paneMaterial(tex, depthFade), back]);
+    var edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(PW, PH, PD)),
+      new THREE.LineBasicMaterial({ color:0x25c9b6, transparent:true, opacity: i === 0 ? 0.85 : 0.5 * depthFade })
+    );
+    var g = new THREE.Group(); g.add(mesh); g.add(edges);
+    g.userData = { i:i, tx:i*STEP.x, ty:i*STEP.y, tz:i*STEP.z, cv:cv, cx:cx, tex:tex };
+    stack.add(g); panes.push(g);
+    if (i === 0){ frontCanvas = cv; frontCtx = cx; frontTex = tex; }
+  }
+  /* centre the stack on the origin */
+  stack.position.set(-(N-1)*STEP.x/2, -(N-1)*STEP.y/2, -(N-1)*STEP.z/2);
+  stack.rotation.y = -0.52; stack.rotation.x = 0.06;
+
+  /* ---------- depth gauge: a fathom ruler along the stack ---------- */
+  var gauge = new THREE.Group();
+  var gx = -PW/2 - 0.45, gy = -PH/2 - 0.35;
+  var pts = [ new THREE.Vector3(gx, gy, 0.2), new THREE.Vector3(gx, gy, (N-1)*STEP.z - 0.2) ];
+  gauge.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color:0x25c9b6, transparent:true, opacity:0.45 })));
+  for (var k=0; k<N; k++){
+    var z = k*STEP.z;
+    gauge.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([ new THREE.Vector3(gx, gy, z), new THREE.Vector3(gx, gy+0.16, z) ]),
+      new THREE.LineBasicMaterial({ color:0x25c9b6, transparent:true, opacity:0.7 })));
+    var lc = document.createElement('canvas'); lc.width = 128; lc.height = 40;
+    var lx = lc.getContext('2d'); lx.font = "500 22px 'JetBrains Mono', monospace"; lx.fillStyle = '#5b7791';
+    lx.textBaseline = 'middle'; lx.fillText(String(k).padStart(2,'0')+' fm', 4, 20);
+    var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(lc), transparent:true, fog:true }));
+    spr.scale.set(0.64, 0.2, 1); spr.position.set(gx - 0.1, gy - 0.18, z);
+    gauge.add(spr);
+  }
+  stack.add(gauge);
+
+  /* ---------- layout, resize ---------- */
+  function resize(){
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    var wide = camera.aspect > 1.25;
+    /* wide screens: push the model right so a headline can sit on the left */
+    rig.position.x = wide ? 1.2 : 0;
+    var s = wide ? 1 : Math.min(1, camera.aspect * 0.95);
+    rig.scale.setScalar(s);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize); resize();
+
+  /* ---------- pointer parallax ---------- */
+  var mx = 0, my = 0, tx = 0, ty = 0;
+  window.addEventListener('pointermove', function(e){
+    tx = (e.clientX / window.innerWidth - 0.5) * 2;
+    ty = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  /* ---------- typing on the front window ---------- */
+  var total = 0; FILES[0].lines.forEach(function(l){ total += l.length + 1; });
+  var reveal = reduce ? -1 : 0, lastDraw = -1, holdUntil = 0, typeClock = 0;
+  function redrawFront(now){
+    var cursorOn = reduce ? false : (Math.floor(now/450) % 2 === 0);
+    var key = reveal + (cursorOn ? 0.5 : 0);
+    if (key === lastDraw) return; lastDraw = key;
+    drawPane(frontCtx, FILES[0], reveal, cursorOn);
+    frontTex.needsUpdate = true;
+  }
+  if (document.fonts && document.fonts.load){
+    document.fonts.load("21px 'JetBrains Mono'").then(function(){
+      panes.forEach(function(g, i){ if (i > 0){ drawPane(g.userData.cx, FILES[i], -1, false); g.userData.tex.needsUpdate = true; } });
+      lastDraw = -1;
+    });
+  }
+
+  /* ---------- loop ---------- */
+  var running = true, clock = new THREE.Clock(), t0 = performance.now();
+  function ease(x){ x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); }
+
+  function frame(){
+    requestAnimationFrame(frame);
+    if (!running) return;
+    var now = performance.now(), t = (now - t0) / 1000, dt = Math.min(clock.getDelta(), 0.05);
+
+    /* intro: windows settle into place from deeper water, staggered */
+    for (var i=0; i<panes.length; i++){
+      var u = panes[i].userData;
+      var a = reduce ? 1 : ease((t - 0.15 - i*0.13) / 1.3);
+      var breathe = reduce ? 0 : Math.sin(t*0.7 + i*0.9) * 0.05;
+      panes[i].position.set(u.tx, u.ty + breathe, u.tz - (1 - a) * 3.2);
+      panes[i].children[0].material.forEach(function(m){ if (m.userData.base === undefined) m.userData.base = m.opacity; m.opacity = m.userData.base * a; });
+      panes[i].children[1].material.opacity = (i === 0 ? 0.85 : 0.5 * (1 - i*0.14)) * a;
+    }
+
+    mx += (tx - mx) * Math.min(1, dt * 3); my += (ty - my) * Math.min(1, dt * 3);
+    rig.rotation.y = reduce ? 0 : mx * 0.22 + Math.sin(t*0.25) * 0.04;
+    rig.rotation.x = reduce ? 0 : my * 0.1;
+
+    /* typing */
+    if (!reduce){
+      if (t > 1.4){
+        if (reveal < total){ typeClock += dt; while (typeClock > 0.028){ typeClock -= 0.028; reveal++; } holdUntil = now + 3200; }
+        else if (now > holdUntil){ reveal = 0; }
+      }
+    }
+    redrawFront(now);
+
+    renderer.render(scene, camera);
+  }
+  frame();
+
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(function(e){ running = e[0].isIntersecting; }).observe(stage);
+  }
+  document.addEventListener('visibilitychange', function(){ running = !document.hidden; });
+})();
+</script>
+</body>
+</html>

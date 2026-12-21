@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="'Schibsted Grotesk', 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#5a9db0"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#3dd6a0"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#0e1420"/>
+
+  <g fill="#15212d" stroke="rgba(120,170,200,0.35)" stroke-width="1">
+    <rect x="400" y="60" width="800" height="150" rx="4"/>
+    <rect x="140" y="320" width="1320" height="180" rx="4"/>
+    <rect x="40" y="740" width="350" height="180" rx="4"/>
+    <rect x="430" y="740" width="350" height="180" rx="4"/>
+    <rect x="820" y="740" width="350" height="180" rx="4"/>
+    <rect x="1210" y="740" width="350" height="180" rx="4"/>
+  </g>
+
+  <g text-anchor="middle">
+    <!-- Browser -->
+    <text x="800" y="108" font-size="28" font-weight="600" fill="#5a9db0">Browser: React app</text>
+    <text x="800" y="152" font-size="20" fill="#9aa7b0">Member screens / Trainer screens / Admin screens</text>
+    <text x="800" y="184" font-size="20" fill="#9aa7b0">Sends a login token with every request</text>
+
+    <!-- Express -->
+    <text x="800" y="372" font-size="28" font-weight="600" fill="#5a9db0">Express API server</text>
+    <text x="800" y="420" font-size="20" fill="#9aa7b0">Checks login token, then checks role</text>
+    <text x="800" y="458" font-size="20" fill="#9aa7b0">9 resource groups: auth, members, trainers, plans, payments, attendance,</text>
+    <text x="800" y="486" font-size="20" fill="#9aa7b0">dashboard, me (member self-service), notes</text>
+
+    <!-- Services -->
+    <text x="215" y="792" font-size="28" font-weight="600" fill="#5a9db0">MongoDB</text>
+    <text x="215" y="840" font-size="20" fill="#9aa7b0">users, plans, memberships,</text>
+    <text x="215" y="870" font-size="20" fill="#9aa7b0">payments, attendance, notes</text>
+
+    <text x="605" y="792" font-size="28" font-weight="600" fill="#5a9db0">Stripe</text>
+    <text x="605" y="840" font-size="20" fill="#9aa7b0">Checkout page, refunds</text>
+
+    <text x="995" y="792" font-size="28" font-weight="600" fill="#5a9db0">Cloudinary</text>
+    <text x="995" y="840" font-size="20" fill="#9aa7b0">profile photos</text>
+
+    <text x="1385" y="792" font-size="28" font-weight="600" fill="#5a9db0">Email (SMTP)</text>
+    <text x="1385" y="840" font-size="20" fill="#9aa7b0">verify email, reset password</text>
+  </g>
+
+  <!-- Browser to Express -->
+  <line x1="800" y1="210" x2="800" y2="319" stroke="#5a9db0" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="824" y="272" font-size="20" fill="#f2f6f9">JSON over HTTPS</text>
+
+  <!-- Express to services -->
+  <g stroke="#5a9db0" stroke-width="2">
+    <line x1="215" y1="500" x2="215" y2="739" marker-end="url(#arrow)"/>
+    <line x1="545" y1="500" x2="545" y2="739" marker-end="url(#arrow)"/>
+    <line x1="995" y1="500" x2="995" y2="739" marker-end="url(#arrow)"/>
+    <line x1="1385" y1="500" x2="1385" y2="739" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Stripe webhook back to Express -->
+  <line x1="665" y1="740" x2="665" y2="501" stroke="#3dd6a0" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <text x="689" y="610" font-size="20" fill="#f2f6f9">Webhook: "payment done"</text>
+  <text x="689" y="640" font-size="18" fill="#9aa7b0">Turns membership on</text>
+</svg>
