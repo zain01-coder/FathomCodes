@@ -232,6 +232,110 @@
       0 0 12px rgba(90, 157, 176, 0.35);
   }
 
+  /* ---------- Small-screen menu (under 1024px) ----------
+     A sheet lowered from the bar over a dimmed page. Each row pairs the
+     section with its depth, like entries on a sounding chart. */
+  .menu-toggle {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .menu-bar {
+    position: absolute;
+    top: 21px;
+    left: 11px;
+    width: 22px;
+    height: 2px;
+    background-color: var(--color-text-high);
+  }
+  .menu-bar:nth-child(1) {
+    transform: translateY(-7px);
+  }
+  .menu-bar:nth-child(3) {
+    transform: translateY(7px);
+  }
+  /* Real pointers only: on touch, hover would stick after the tap */
+  @media (hover: hover) {
+    .menu-toggle:hover .menu-bar {
+      background-color: var(--color-accent-light);
+    }
+  }
+  .menu-toggle[aria-expanded="true"] .menu-bar:nth-child(1) {
+    transform: rotate(45deg);
+  }
+  .menu-toggle[aria-expanded="true"] .menu-bar:nth-child(2) {
+    transform: scaleX(0);
+  }
+  .menu-toggle[aria-expanded="true"] .menu-bar:nth-child(3) {
+    transform: rotate(-45deg);
+  }
+
+  /* Fills the viewport below the bar (100% is the bar's own height) */
+  .menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: calc(100dvh - 100%);
+    visibility: hidden;
+  }
+  .menu[data-open="true"] {
+    visibility: visible;
+  }
+  .menu-scrim {
+    position: absolute;
+    inset: 0;
+    background-color: color-mix(in srgb, var(--color-bg-deep) 80%, transparent);
+    opacity: 0;
+  }
+  .menu[data-open="true"] .menu-scrim {
+    opacity: 1;
+  }
+  .menu-sheet {
+    position: relative;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-bg-base);
+    border-bottom: 1px solid var(--color-line);
+    clip-path: inset(0 0 100% 0);
+  }
+  .menu[data-open="true"] .menu-sheet {
+    clip-path: inset(0);
+  }
+  .menu-item + .menu-item {
+    border-top: 1px solid var(--color-line);
+  }
+  .menu-link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 0;
+  }
+  /* The sheet clips its overflow, so the ring sits inside the row */
+  .menu-link:focus-visible {
+    outline-offset: -2px;
+  }
+  .menu-label {
+    color: var(--color-text-high);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+  }
+  .menu-depth {
+    color: var(--color-text-muted);
+    font-size: 14px;
+  }
+  .menu-link:hover .menu-label,
+  .menu-link:hover .menu-depth,
+  .menu-link:active .menu-label,
+  .menu-link:active .menu-depth {
+    color: var(--color-accent-light);
+  }
+
   /* Button: a solid key with a visible side, pressed in on click */
   .btn-3d {
     box-shadow:
@@ -369,6 +473,34 @@
   }
   .nav-link:hover {
     transform: translateY(-1px);
+  }
+
+  /* Menu: the sheet lowers while its rows settle in, 60ms apart. Closing is
+     one quick move; visibility waits for it to finish. */
+  .menu-bar {
+    transition:
+      transform var(--t-mid) var(--ease),
+      background-color var(--t-fast) var(--ease);
+  }
+  .menu {
+    transition: visibility 0s var(--t-mid);
+  }
+  .menu[data-open="true"] {
+    transition-delay: 0s;
+  }
+  .menu-scrim {
+    transition: opacity var(--t-mid) var(--ease);
+  }
+  .menu-sheet {
+    transition: clip-path var(--t-mid) var(--ease);
+  }
+  .menu[data-open="true"] .menu-item {
+    animation: enter-up var(--t-slow) var(--ease) both;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  .menu-label,
+  .menu-depth {
+    transition: color var(--t-fast) var(--ease);
   }
 
   .logo-3d img {
@@ -1274,7 +1406,8 @@
 [data-placeholder] {
   color: var(--color-text-muted);
 }
-html:has(.viewer[open]) {
+html:has(.viewer[open]),
+html:has(.menu[data-open="true"]) {
   overflow: hidden;
 }
 
