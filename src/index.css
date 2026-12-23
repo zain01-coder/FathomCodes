@@ -23,7 +23,8 @@
     A 1px `line` hairline everywhere.
   Motion: one curve, cubic-bezier(0.22, 1, 0.36, 1), and three durations
     (160 / 280 / 650ms). The pinned Work section adds two of its own:
-    220ms for the outgoing preview, 400ms for list and progress steps. Everything sits behind prefers-reduced-motion.
+    220ms for the outgoing preview, 400ms for list and progress steps.
+    Case study key numbers roll up from 0 over 1400ms, once. Everything sits behind prefers-reduced-motion.
 */
 
 @import "tailwindcss";
@@ -78,6 +79,8 @@
   /* Work section only: outgoing preview, and list/progress steps */
   --t-leave: 220ms;
   --t-step: 400ms;
+  /* Case study key numbers only: slow enough to watch the digits land */
+  --t-count: 1400ms;
 }
 
 @layer base {
@@ -1363,6 +1366,26 @@
     color: var(--color-accent-light);
   }
 
+  /* Key numbers: each digit is a tall strip seen through a one-line window.
+     The window is a little taller than the figure and fades at its edges, so
+     digits pass through softly. Resting position is the final value. */
+  .roll {
+    display: flex;
+    height: 1.3em;
+    margin-block: -0.15em;
+    overflow: hidden;
+    line-height: 1.3em;
+    user-select: none;
+    mask-image: linear-gradient(transparent, #000 0.2em, #000 1.1em, transparent);
+  }
+  .roll-strip {
+    transform: translateY(calc(var(--steps) * -1.3em));
+  }
+  .roll-digit {
+    display: block;
+    height: 1.3em;
+  }
+
   /* Image viewer: a transparent full-screen dialog over a dimmed page */
   .viewer {
     position: fixed;
@@ -1448,6 +1471,12 @@ html:has(.menu[data-open="true"]) {
   }
   .cs-next:hover .cs-next-arrow {
     transform: translateX(8px);
+  }
+  .roll-strip {
+    transition: transform var(--t-count) var(--ease) var(--d, 0ms);
+  }
+  .roll[data-seen="false"] .roll-strip {
+    transform: none;
   }
   .viewer-close {
     transition: border-color var(--t-fast) var(--ease);

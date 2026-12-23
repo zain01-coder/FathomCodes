@@ -1,4 +1,5 @@
 import Copy from './Copy.jsx'
+import RollingNumber from './RollingNumber.jsx'
 import Zoomable from './Zoomable.jsx'
 import { isPlaceholder } from '../../data/contact.js'
 
@@ -216,7 +217,7 @@ export function Numbers({ study }) {
           <Copy as="dt" value={s.label} className="text-[15px] leading-[1.4] text-text-body" />
           <Copy
             as="dd"
-            value={s.value}
+            value={/\d/.test(s.value) && !isPlaceholder(s.value) ? <RollingNumber value={s.value} delay={i * 90} /> : s.value}
             className="font-display text-[44px] leading-none text-text-high tabular-nums md:text-[56px]"
           />
         </div>
