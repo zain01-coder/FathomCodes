@@ -11,6 +11,7 @@
     product-screen figures only, roman, never italic.
     Hierarchy comes from size and weight only. No italics.
   Palette roles: bg-base page / bg-card panels / bg-surface + bg-raised raised;
+    device-* graphite black for the laptop and phone frames only;
     line hairline; text-high / text-body / text-muted; one accent family
     (accent-dark fill, accent-mid border, accent-light links and labels).
     Status colors live only inside product previews (hero orders screen,
@@ -54,6 +55,13 @@
   --color-status-ready: #3dd6a0;
   --color-status-blocked: #f2695f;
   --color-status-blocked-text: #f58a80;
+
+  /* Laptop and phone frames only: neutral graphite black, so the hardware
+     stands apart from the navy page. The rim is what draws the outline. */
+  --color-device-body: #0b0b0c;
+  --color-device-rim: #323335;
+  --color-device-base: #18191a;
+  --color-device-detail: #27282a;
 
   /* Form error text: the same red as the blocked-row text, not a new color */
   --color-danger-text: var(--color-status-blocked-text);
@@ -603,8 +611,8 @@
   .laptop-lid {
     position: relative;
     padding: 12px 12px 16px;
-    background-color: var(--color-bg-card);
-    border: 2px solid var(--color-bg-raised);
+    background-color: var(--color-device-body);
+    border: 2px solid var(--color-device-rim);
     border-bottom-width: 3px;
     border-radius: 12px 12px 4px 4px;
     box-shadow: var(--shadow-panel);
@@ -618,7 +626,7 @@
     height: 4px;
     margin-left: -2px;
     border-radius: 50%;
-    background-color: var(--color-bg-surface);
+    background-color: var(--color-device-detail);
   }
   .laptop-screen {
     position: relative;
@@ -642,8 +650,8 @@
     height: 14px;
     width: 112%;
     margin-left: -6%;
-    background-color: var(--color-bg-surface);
-    border-top: 1px solid var(--color-bg-raised);
+    background-color: var(--color-device-base);
+    border-top: 1px solid var(--color-device-rim);
     border-radius: 0 0 16px 16px;
     box-shadow: 0 22px 34px -14px rgba(0, 0, 0, 0.75);
   }
@@ -655,7 +663,7 @@
     width: 16%;
     height: 5px;
     margin-left: -8%;
-    background-color: var(--color-bg-deep);
+    background-color: var(--color-device-body);
     border-radius: 0 0 8px 8px;
   }
   @media (max-width: 640px) {
@@ -1302,8 +1310,8 @@
   .phone-body {
     position: relative;
     padding: 16px 8px 12px;
-    background-color: var(--color-bg-card);
-    border: 2px solid var(--color-bg-raised);
+    background-color: var(--color-device-body);
+    border: 2px solid var(--color-device-rim);
     border-bottom-width: 3px;
     border-radius: 24px;
     box-shadow:
@@ -1320,7 +1328,7 @@
     height: 4px;
     margin-left: -12px;
     border-radius: 2px;
-    background-color: var(--color-bg-surface);
+    background-color: var(--color-device-detail);
   }
   .phone-screen {
     position: relative;
